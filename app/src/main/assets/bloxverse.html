@@ -3577,32 +3577,176 @@ function showAnnouncement(txt) {
 }
 
 /* ============================================================================
-   12. PROCEDURAL 3D WORLD GENERATOR FOR ALL 12+ EXPERIENCES & AI STUDIO
+   12. PROCEDURAL 3D WORLD GENERATOR (AUTHENTIC ROBLOX STUDDED GRAPHICS)
 ============================================================================ */
+const _rbxSurfaceBases = {};
+const _rbxSurfaceCache = {};
+
+function getRobloxBaseCanvas(style) {
+  if (_rbxSurfaceBases[style]) return _rbxSurfaceBases[style];
+  const c = document.createElement("canvas");
+  c.width = (style === "spawn" || style === "window" || style === "finish") ? 256 : 128;
+  c.height = c.width;
+  const ctx = c.getContext("2d");
+
+  if (style === "stud") {
+    ctx.fillStyle = "#EAECEF";
+    ctx.fillRect(0, 0, 128, 128);
+    // Subtle stud grid seams
+    ctx.strokeStyle = "rgba(0,0,0,0.08)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, 128, 128);
+    ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(64, 128); ctx.moveTo(0, 64); ctx.lineTo(128, 64); ctx.stroke();
+    // 2x2 classic raised Roblox studs
+    [[32, 32], [96, 32], [32, 96], [96, 96]].forEach(([sx, sy]) => {
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath(); ctx.arc(sx, sy + 2, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath(); ctx.arc(sx, sy, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath(); ctx.arc(sx - 4, sy - 4, 7, 0, Math.PI * 2); ctx.fill();
+    });
+  } else if (style === "grass") {
+    ctx.fillStyle = "#E4EBE4";
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 42; i++) {
+      const gx = (i * 37) % 120, gy = (i * 53) % 120;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.12)";
+      ctx.fillRect(gx, gy, 8, 8);
+    }
+    [[32, 32], [96, 32], [32, 96], [96, 96]].forEach(([sx, sy]) => {
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill();
+    });
+  } else if (style === "wood") {
+    ctx.fillStyle = "#E8DFD5";
+    ctx.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 32) {
+      ctx.fillStyle = (y / 32) % 2 === 0 ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.08)";
+      ctx.fillRect(0, y, 128, 32);
+      ctx.fillStyle = "rgba(0,0,0,0.24)";
+      ctx.fillRect(0, y, 128, 2);
+      ctx.fillRect((y * 2 + 40) % 128, y, 2, 32);
+    }
+  } else if (style === "brick") {
+    ctx.fillStyle = "#E5E7EB";
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    for (let r = 0; r < 4; r++) {
+      const y = r * 32;
+      ctx.fillRect(0, y, 128, 3);
+      const off = (r % 2) * 32;
+      ctx.fillRect(off, y, 3, 32);
+      ctx.fillRect((off + 64) % 128, y, 3, 32);
+    }
+  } else if (style === "road") {
+    ctx.fillStyle = "#242C3A";
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    for (let i = 0; i < 40; i++) ctx.fillRect((i * 29) % 126, (i * 47) % 126, 3, 3);
+    ctx.fillStyle = "#FACC15";
+    ctx.fillRect(60, 10, 8, 44);
+    ctx.fillRect(60, 74, 8, 44);
+  } else if (style === "window") {
+    ctx.fillStyle = "#DDE3EC";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 4; col++) {
+        const wx = 18 + col * 58, wy = 18 + row * 58;
+        ctx.fillStyle = "#1E293B";
+        ctx.fillRect(wx - 3, wy - 3, 46, 46);
+        const lit = ((row * 3 + col * 5) % 4) === 0;
+        ctx.fillStyle = lit ? "#FDE047" : "#38BDF8";
+        ctx.fillRect(wx, wy, 40, 40);
+        ctx.fillStyle = "rgba(255,255,255,0.32)";
+        ctx.fillRect(wx + 3, wy + 3, 12, 34);
+      }
+    }
+  } else if (style === "spawn") {
+    ctx.fillStyle = "#9CA3AF";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "#4B5563";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 246);
+    // Iconic Roblox SpawnLocation circle + starburst
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.arc(128, 128, 66, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#FFFFFF";
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.translate(128, 128);
+      ctx.rotate((i * Math.PI) / 2);
+      ctx.beginPath(); ctx.moveTo(0, -108); ctx.lineTo(-16, -78); ctx.lineTo(16, -78); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(128, 128, 22, 0, Math.PI * 2); ctx.fill();
+  } else if (style === "finish") {
+    for (let r = 0; r < 8; r++) {
+      for (let c0 = 0; c0 < 8; c0++) {
+        ctx.fillStyle = (r + c0) % 2 === 0 ? "#FFFFFF" : "#111827";
+        ctx.fillRect(c0 * 32, r * 32, 32, 32);
+      }
+    }
+  }
+  _rbxSurfaceBases[style] = c;
+  return c;
+}
+
+function getRobloxSurfaceTex(style, rx = 1, ry = 1) {
+  const qx = Math.max(1, Math.min(48, Math.round(rx)));
+  const qy = Math.max(1, Math.min(48, Math.round(ry)));
+  const key = `${style}_${qx}_${qy}`;
+  if (_rbxSurfaceCache[key]) return _rbxSurfaceCache[key];
+  const tex = new THREE.CanvasTexture(getRobloxBaseCanvas(style));
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(qx, qy);
+  tex.needsUpdate = true;
+  _rbxSurfaceCache[key] = tex;
+  return tex;
+}
+
 function generateWorldMeshes(game) {
   const meshes = [];
   const colliders = [];   // { x, y, z, w, h, d, type: 'solid'|'bouncy'|'fragile'|'gravity'|'ice', mesh, broken }
-  const coins = [];       // { mesh, x, y, z, taken, value, label }
-  const hazards = [];     // { mesh, x, y, z, r, basePos, axis, range, speed }
-  const checkpoints = []; // { mesh, x, y, z, idx, reached }
+  const coins = [];       // { mesh, x, y, z, baseY, taken, value, isKey }
+  const hazards = [];     // { mesh, x, y, z, w, h, d, baseX, baseY, baseZ, axis, range, spd }
+  const checkpoints = []; // { mesh, flagMesh, x, y, z, idx, reached }
   const interactables = []; // { mesh, x, y, z, type, cost, bought, label }
   let spawn = new THREE.Vector3(0, 2.2, 0);
   let finishPos = null;
   let campfireLight = null;
-  let campfireScale = 1.0;
 
   const tpl = game.template || "obby";
   const count = game.platforms || 18;
   const coinCount = game.coins || 20;
   const hazCount = game.hazards ?? 5;
 
-  const addBox = (x, y, z, w, h, d, color, type = "solid", emissive = null) => {
-    const mat = new THREE.MeshStandardMaterial({
-      color, roughness: type === "fragile" ? 0.15 : 0.6,
-      transparent: type === "fragile", opacity: type === "fragile" ? 0.65 : 1,
-      emissive: emissive || 0x000000, emissiveIntensity: emissive ? 0.45 : 0
-    });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const addBox = (x, y, z, w, h, d, color, type = "solid", emissive = null, style = "stud") => {
+    const isGlass = type === "fragile";
+    const texStyle = style || (isGlass ? null : "stud");
+    const matOpts = {
+      color,
+      roughness: isGlass ? 0.14 : (style === "wood" ? 0.72 : 0.44),
+      metalness: isGlass ? 0.12 : 0.06,
+      transparent: isGlass,
+      opacity: isGlass ? 0.62 : 1,
+      emissive: emissive || 0x000000,
+      emissiveIntensity: emissive ? 0.42 : 0
+    };
+    if (texStyle && texStyle !== "none") {
+      const tex = getRobloxSurfaceTex(texStyle, Math.max(1, w / 2), Math.max(1, d / 2));
+      matOpts.map = tex;
+      if (texStyle === "stud") {
+        matOpts.bumpMap = tex;
+        matOpts.bumpScale = 0.035;
+      }
+    }
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial(matOpts));
     m.position.set(x, y, z);
     m.receiveShadow = true; m.castShadow = true;
     meshes.push(m);
@@ -3610,31 +3754,145 @@ function generateWorldMeshes(game) {
     return m;
   };
 
+  const addSpawnPad = (x, y, z) => {
+    const tex = getRobloxSurfaceTex("spawn", 1, 1);
+    const pad = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.24, 3.8),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.08 })
+    );
+    pad.position.set(x, y, z);
+    pad.receiveShadow = true;
+    meshes.push(pad);
+    return pad;
+  };
+
   const addCoin = (x, y, z, color = "#F7B500", value = 10, isKey = false) => {
-    const geo = isKey ? new THREE.OctahedronGeometry(0.65) : new THREE.CylinderGeometry(0.55, 0.55, 0.18, 14);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, metalness: 0.4 }));
-    if (!isKey) m.rotation.x = Math.PI / 2;
-    m.position.set(x, y, z);
-    meshes.push(m);
-    coins.push({ mesh: m, x, y, z, taken: false, value, isKey });
+    const grp = new THREE.Group();
+    if (isKey) {
+      const keyGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.65),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, metalness: 0.5, roughness: 0.2 })
+      );
+      grp.add(keyGem);
+    } else {
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.62, 0.16, 16),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.42, metalness: 0.55, roughness: 0.25 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      const core = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.36, 0.21),
+        new THREE.MeshStandardMaterial({ color: "#FFFBEB", emissive: color, emissiveIntensity: 0.5 })
+      );
+      grp.add(rim, core);
+    }
+    grp.position.set(x, y, z);
+    meshes.push(grp);
+    coins.push({ mesh: grp, x, y, baseY: y, z, taken: false, value, isKey });
   };
 
   const addHazard = (x, y, z, w = 2.2, h = 0.8, d = 2.2, axis = "x", range = 0, spd = 2) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: "#EF4444", emissive: "#DC2626", emissiveIntensity: 0.6 }));
-    m.position.set(x, y, z);
-    meshes.push(m);
-    hazards.push({ mesh: m, x, y, z, w, h, d, baseX: x, baseY: y, baseZ: z, axis, range, spd });
+    const grp = new THREE.Group();
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: "#FF2E2E", emissive: "#DC2626", emissiveIntensity: 0.78, roughness: 0.25 })
+    );
+    grp.add(bar);
+    // Dark metal end caps for authentic Roblox obby laser look
+    if (w >= d && w > 2.4) {
+      [-w / 2, w / 2].forEach(ex => {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.36, h + 0.16, d + 0.16),
+          new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.4 })
+        );
+        cap.position.x = ex;
+        grp.add(cap);
+      });
+    }
+    grp.position.set(x, y, z);
+    meshes.push(grp);
+    hazards.push({ mesh: grp, x, y, z, w, h, d, baseX: x, baseY: y, baseZ: z, axis, range, spd });
   };
 
   const addCheckpoint = (x, y, z, idx) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 2.6), new THREE.MeshStandardMaterial({ color: "#94A3B8", emissive: "#334155", emissiveIntensity: 0.2 }));
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 0.34, 2.8),
+      new THREE.MeshStandardMaterial({ color: "#CBD5E1", map: getRobloxSurfaceTex("stud", 2, 2), emissive: "#334155", emissiveIntensity: 0.2 })
+    );
     m.position.set(x, y, z);
+    m.receiveShadow = true;
     meshes.push(m);
-    checkpoints.push({ mesh: m, x, y: y + 1.2, z, idx, reached: false });
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8),
+      new THREE.MeshStandardMaterial({ color: "#F8FAFC", metalness: 0.35 })
+    );
+    pole.position.set(x + 1.05, y + 1.4, z - 1.05);
+    meshes.push(pole);
+    const flagMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.58, 0.1),
+      new THREE.MeshStandardMaterial({ color: "#EF4444", emissive: "#991B1B", emissiveIntensity: 0.35 })
+    );
+    flagMesh.position.set(x + 1.5, y + 2.45, z - 1.05);
+    meshes.push(flagMesh);
+    checkpoints.push({ mesh: m, flagMesh, x, y: y + 1.2, z, idx, reached: false });
+  };
+
+  const addFinishArch = (x, y, z) => {
+    const tex = getRobloxSurfaceTex("finish", 2, 2);
+    const pad = new THREE.Mesh(
+      new THREE.BoxGeometry(6.5, 0.25, 6.5),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 })
+    );
+    pad.position.set(x, y - 0.85, z);
+    meshes.push(pad);
+    const goldMat = new THREE.MeshStandardMaterial({ color: "#F7B500", emissive: "#F59E0B", emissiveIntensity: 0.55, metalness: 0.45, roughness: 0.22 });
+    [-2.8, 2.8].forEach(px => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.65, 5.2, 0.65), goldMat);
+      col.position.set(x + px, y + 1.6, z);
+      col.castShadow = true;
+      meshes.push(col);
+    });
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.7, 0.75), goldMat);
+    topBar.position.set(x, y + 4.2, z);
+    meshes.push(topBar);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.24, 10, 24), goldMat);
+    ring.position.set(x, y + 1.1, z);
+    meshes.push(ring);
+  };
+
+  const addBlockyTree = (tx, ty, tz, kind = "pine") => {
+    if (kind === "palm") {
+      for (let s = 0; s < 4; s++) {
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.35, 0.65), new THREE.MeshStandardMaterial({ color: "#78350F", map: getRobloxSurfaceTex("wood", 1, 1) }));
+        seg.position.set(tx + s * 0.18, ty + 0.65 + s * 1.25, tz);
+        seg.rotation.z = -0.09;
+        seg.castShadow = true;
+        meshes.push(seg);
+      }
+      const topX = tx + 0.65, topY = ty + 5.3;
+      for (let a = 0; a < 5; a++) {
+        const ang = (a / 5) * Math.PI * 2;
+        const frond = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.28, 0.9), new THREE.MeshStandardMaterial({ color: "#16A34A", map: getRobloxSurfaceTex("grass", 2, 1) }));
+        frond.position.set(topX + Math.cos(ang) * 1.2, topY, tz + Math.sin(ang) * 1.2);
+        frond.rotation.y = -ang;
+        frond.rotation.z = -0.22;
+        frond.castShadow = true;
+        meshes.push(frond);
+      }
+    } else if (kind === "pine") {
+      addBox(tx, ty + 1.8, tz, 1.0, 3.6, 1.0, "#5C3A21", "decor", null, "wood");
+      addBox(tx, ty + 4.1, tz, 3.8, 1.6, 3.8, "#15803D", "decor", null, "grass");
+      addBox(tx, ty + 5.6, tz, 2.8, 1.5, 2.8, "#16A34A", "decor", null, "grass");
+      addBox(tx, ty + 6.9, tz, 1.7, 1.3, 1.7, "#22C55E", "decor", null, "grass");
+    } else {
+      addBox(tx, ty + 1.6, tz, 0.9, 3.2, 0.9, "#6B3E26", "decor", null, "wood");
+      addBox(tx, ty + 3.8, tz, 3.4, 2.6, 3.4, "#22C55E", "decor", null, "grass");
+    }
   };
 
   if (tpl === "obby" || tpl === "tower" || tpl === "gravity") {
-    addBox(0, 0, 0, 10, 1.2, 10, "#334155");
+    addBox(0, 0, 0, 12, 1.2, 12, "#475569", "solid", null, "stud");
+    addSpawnPad(0, 0.72, 0);
     const palette = ["#00B06F", "#3B82F6", "#EC4899", "#F59E0B", "#8B5CF6", "#06B6D4"];
     let cx = 0, cy = 0.8, cz = -8;
     for (let i = 0; i < count; i++) {
@@ -3650,64 +3908,71 @@ function generateWorldMeshes(game) {
       const isBouncy = game.id === "cloud_hopper" && i % 4 === 1;
       const pType = isGrav ? "gravity" : isBouncy ? "bouncy" : "solid";
       const col = isGrav ? "#22D3EE" : isBouncy ? "#F472B6" : palette[i % palette.length];
-      addBox(cx, cy, cz, 4.6, 0.9, 4.6, col, pType, isGrav ? "#06B6D4" : null);
-      if (i % 5 === 4) addCheckpoint(cx, cy + 0.55, cz, i);
-      if (i < coinCount) addCoin(cx, cy + 1.6, cz);
+      addBox(cx, cy, cz, 4.8, 0.95, 4.8, col, pType, isGrav ? "#06B6D4" : null, "stud");
+      if (i % 5 === 4) addCheckpoint(cx, cy + 0.58, cz, i);
+      if (i < coinCount) addCoin(cx, cy + 1.75, cz);
       if (hazCount > 0 && i % Math.max(2, Math.floor(count / hazCount)) === 1) {
-        addHazard(cx, cy + 1.0, cz, 3.6, 0.45, 0.5, "x", 2.2, 2.2);
+        addHazard(cx, cy + 1.0, cz, 3.8, 0.45, 0.5, "x", 2.2, 2.2);
       }
     }
-    addBox(cx, cy + 1, cz - 7, 10, 1.2, 10, "#F7B500", "solid", "#B45309");
+    addBox(cx, cy + 1, cz - 7, 11, 1.2, 11, "#F7B500", "solid", "#B45309", "stud");
     finishPos = new THREE.Vector3(cx, cy + 2.5, cz - 7);
-    const goal = new THREE.Mesh(new THREE.TorusGeometry(2, 0.3, 10, 24), new THREE.MeshStandardMaterial({ color: "#F7B500", emissive: "#F59E0B", emissiveIntensity: 0.7 }));
-    goal.position.copy(finishPos); meshes.push(goal);
+    addFinishArch(cx, cy + 2.4, cz - 7);
   }
   else if (tpl === "bridge") {
-    addBox(0, 0, 0, 10, 1.2, 10, "#334155");
+    addBox(0, 0, 0, 12, 1.2, 12, "#475569", "solid", null, "stud");
+    addSpawnPad(0, 0.72, 0);
     const steps = Math.max(8, Math.floor(count / 2));
     for (let i = 0; i < steps; i++) {
       const z = -7 - i * 5.8;
       const safeLeft = ((i * 7 + 3) % 2 === 0);
-      addBox(-2.8, 0.2, z, 4.2, 0.4, 4.4, "#38BDF8", safeLeft ? "solid" : "fragile", "#0284C7");
-      addBox(2.8, 0.2, z, 4.2, 0.4, 4.4, "#38BDF8", !safeLeft ? "solid" : "fragile", "#0284C7");
-      addCoin(safeLeft ? -2.8 : 2.8, 1.6, z);
+      addBox(-2.8, 0.2, z, 4.2, 0.4, 4.4, "#38BDF8", safeLeft ? "solid" : "fragile", "#0284C7", null);
+      addBox(2.8, 0.2, z, 4.2, 0.4, 4.4, "#38BDF8", !safeLeft ? "solid" : "fragile", "#0284C7", null);
+      // Side guardrails for Roblox Squid Bridge look
+      addBox(-5.2, 0.65, z, 0.25, 0.9, 5.8, "#64748B", "decor", null, "stud");
+      addBox(5.2, 0.65, z, 0.25, 0.9, 5.8, "#64748B", "decor", null, "stud");
+      addCoin(safeLeft ? -2.8 : 2.8, 1.65, z);
     }
     const endZ = -7 - steps * 5.8 - 4;
-    addBox(0, 0.2, endZ, 11, 1.2, 10, "#00B06F", "solid", "#059669");
+    addBox(0, 0.2, endZ, 12, 1.2, 11, "#00B06F", "solid", "#059669", "stud");
     finishPos = new THREE.Vector3(0, 2, endZ);
+    addFinishArch(0, 1.8, endZ);
   }
   else if (tpl === "island") {
-    // Ocean floor
-    const ocean = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: "#0284C7", roughness: 0.2 }));
+    const ocean = new THREE.Mesh(
+      new THREE.PlaneGeometry(260, 260),
+      new THREE.MeshStandardMaterial({ color: "#0EA5E9", map: getRobloxSurfaceTex("stud", 40, 40), roughness: 0.18, metalness: 0.15 })
+    );
     ocean.rotation.x = -Math.PI / 2; ocean.position.y = -1.5; meshes.push(ocean);
 
     const islands = [[0, 0, 0, 16], [22, 0.5, -18, 14], [-22, 1, -24, 14], [0, 1.5, -44, 18]];
     islands.forEach(([ix, iy, iz, sz], idx) => {
-      addBox(ix, iy - 1, iz, sz, 2.2, sz, "#FDE047"); // sand
-      addBox(ix, iy + 0.2, iz, sz - 3, 0.5, sz - 3, "#16A34A"); // grass
-      // Palm tree
-      addBox(ix + 2, iy + 3, iz + 2, 0.7, 5, 0.7, "#78350F", "decor");
-      addBox(ix + 2, iy + 5.8, iz + 2, 3.8, 0.9, 3.8, "#15803D", "decor");
+      addBox(ix, iy - 1, iz, sz, 2.2, sz, "#FDE047", "solid", null, "stud"); // sand
+      addBox(ix, iy + 0.2, iz, sz - 3, 0.5, sz - 3, "#22C55E", "solid", null, "grass"); // grass
+      addBlockyTree(ix + 2.6, iy + 0.45, iz + 2.6, "palm");
+      if (idx === 0) addSpawnPad(0, 0.55, 0);
       if (idx > 0) {
         addCheckpoint(ix, iy + 0.6, iz, idx);
-        interactables.push({ mesh: addBox(ix - 2, iy + 1.5, iz - 2, 2.2, 2.2, 2.2, "#A855F7", "solid", "#9333EA"), x: ix - 2, y: iy + 1.5, z: iz - 2, type: "fruit", bought: false, label: "Eat Devil Fruit (+25 R$)" });
+        interactables.push({ mesh: addBox(ix - 2, iy + 1.5, iz - 2, 2.2, 2.2, 2.2, "#A855F7", "solid", "#9333EA", "stud"), x: ix - 2, y: iy + 1.5, z: iz - 2, type: "fruit", bought: false, label: "Eat Devil Fruit (+25 R$)" });
       }
     });
-    // Bridges between islands
-    addBox(11, 0.2, -9, 4, 0.5, 22, "#92400E");
-    addBox(-11, 0.5, -12, 4, 0.5, 22, "#92400E");
-    addBox(0, 0.8, -32, 4, 0.5, 22, "#92400E");
+    addBox(11, 0.2, -9, 4, 0.5, 22, "#A16207", "solid", null, "wood");
+    addBox(-11, 0.5, -12, 4, 0.5, 22, "#A16207", "solid", null, "wood");
+    addBox(0, 0.8, -32, 4, 0.5, 22, "#A16207", "solid", null, "wood");
     for (let i = 0; i < coinCount; i++) addCoin((Math.sin(i * 2) * 18), 2.5, -i * 2.1, "#F7B500", 12);
     for (let i = 0; i < hazCount; i++) addHazard((i % 2 ? 18 : -18), 2.0, -20 - i * 4, 2.2, 2.2, 2.2, "x", 5, 2.4);
     finishPos = new THREE.Vector3(0, 3.0, -44);
+    addFinishArch(0, 2.8, -44);
   }
   else if (tpl === "forest") {
-    addBox(0, -0.5, 0, 90, 1, 90, "#14532D");
-    // Central Campfire
-    addBox(0, 0.4, 0, 3.2, 0.6, 3.2, "#451A03", "solid");
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.4, 7), new THREE.MeshStandardMaterial({ color: "#F97316", emissive: "#EA580C", emissiveIntensity: 1.0 }));
-    flame.position.set(0, 1.8, 0); meshes.push(flame);
-    campfireLight = new THREE.PointLight(0xff7b29, 2.8, 34);
+    addBox(0, -0.5, 0, 96, 1, 96, "#15803D", "solid", null, "grass");
+    addSpawnPad(0, 0.12, 4);
+    spawn = new THREE.Vector3(0, 1.5, 4);
+    // Central Campfire with stone ring & glowing embers
+    addBox(0, 0.35, 0, 3.4, 0.55, 3.4, "#64748B", "solid", null, "brick");
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.5, 7), new THREE.MeshStandardMaterial({ color: "#F97316", emissive: "#EA580C", emissiveIntensity: 1.0 }));
+    flame.position.set(0, 1.85, 0); meshes.push(flame);
+    campfireLight = new THREE.PointLight(0xff7b29, 3.0, 38);
     campfireLight.position.set(0, 3.5, 0); meshes.push(campfireLight);
     interactables.push({ mesh: flame, x: 0, y: 1.8, z: 0, type: "campfire", label: "Stoke Campfire (+15 R$)" });
 
@@ -3715,12 +3980,11 @@ function generateWorldMeshes(game) {
       const a = (i / 28) * Math.PI * 2 + (i % 3) * 0.2;
       const dist = 12 + (i % 5) * 6;
       const tx = Math.cos(a) * dist, tz = Math.sin(a) * dist;
-      addBox(tx, 2.5, tz, 1.1, 5, 1.1, "#451A03", "decor");
-      addBox(tx, 6.0, tz, 4.2, 3.5, 4.2, "#064E3B", "decor");
+      addBlockyTree(tx, 0, tz, "pine");
     }
     for (let i = 0; i < coinCount; i++) {
       const a = i * 1.1, d = 8 + (i % 6) * 4.5;
-      addCoin(Math.cos(a) * d, 1.2, Math.sin(a) * d, "#F59E0B", 12);
+      addCoin(Math.cos(a) * d, 1.25, Math.sin(a) * d, "#F59E0B", 12);
     }
     for (let i = 0; i < hazCount; i++) {
       const a = i * 1.4;
@@ -3728,67 +3992,91 @@ function generateWorldMeshes(game) {
     }
   }
   else if (tpl === "city" || tpl === "tycoon") {
-    addBox(0, -0.5, 0, 100, 1, 100, "#334155");
-    addBox(0, 0.05, 0, 12, 0.12, 95, "#1E293B", "decor"); // road
-    addBox(0, 0.05, 0, 95, 0.12, 12, "#1E293B", "decor");
+    addBox(0, -0.5, 0, 108, 1, 108, "#4ADE80", "solid", null, "grass");
+    addBox(0, 0.05, 0, 12, 0.14, 100, "#334155", "decor", null, "road");
+    addBox(0, 0.05, 0, 100, 0.14, 12, "#334155", "decor", null, "road");
+    addSpawnPad(0, 0.18, 0);
+
     const houseColors = ["#EF4444", "#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899"];
-    const spots = [[-18,-18], [18,-18], [-18,18], [18,18], [-34,-18], [34,18]];
+    const spots = [[-19,-19], [19,-19], [-19,19], [19,19], [-36,-19], [36,19]];
+    const winTex = getRobloxSurfaceTex("window", 1, 1);
     spots.forEach(([bx, bz], i) => {
-      addBox(bx, 4, bz, 12, 8, 12, houseColors[i % houseColors.length], "solid");
-      addBox(bx, 8.6, bz, 13, 1.2, 13, "#1E293B", "solid");
+      const col = houseColors[i % houseColors.length];
+      addBox(bx, 4, bz, 12, 8, 12, col, "solid", null, "brick");
+      // Windowed upper facade overlay + door + roof trim
+      const facade = new THREE.Mesh(
+        new THREE.BoxGeometry(12.08, 5.2, 12.08),
+        new THREE.MeshStandardMaterial({ map: winTex, roughness: 0.25 })
+      );
+      facade.position.set(bx, 4.9, bz);
+      meshes.push(facade);
+      addBox(bx, 8.65, bz, 13.2, 1.25, 13.2, "#1E293B", "solid", null, "stud");
+      addBox(bx, 1.5, bz + (bz < 0 ? 6.08 : -6.08), 2.4, 3.0, 0.25, "#78350F", "decor", null, "wood");
     });
+
+    // Blocky street trees & glowing streetlamps
+    [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(([lx, lz]) => {
+      addBox(lx, 2.2, lz, 0.35, 4.4, 0.35, "#475569", "decor", null, "stud");
+      addBox(lx, 4.5, lz, 0.9, 0.6, 0.9, "#FEF08A", "decor", "#FACC15", "none");
+    });
+    [[-28, 10], [28, -10], [-10, -30], [10, 30]].forEach(([tx, tz]) => addBlockyTree(tx, 0, tz, "leaf"));
+
     if (tpl === "tycoon") {
-      // Tycoon Buy Pads
       const upgrades = [
         { x: -6, z: -12, cost: 20, label: "Buy Shelf #1 ($20)", color: "#22C55E", build: [ -12, 2, -16, 4, 4, 2, "#38BDF8" ] },
         { x: 6, z: -12, cost: 40, label: "Buy Checkout ($40)", color: "#22C55E", build: [ 12, 2, -16, 5, 3, 3, "#F59E0B" ] },
         { x: -6, z: 12, cost: 60, label: "Buy Neon Sign ($60)", color: "#22C55E", build: [ 0, 7, -18, 14, 3, 1, "#EC4899" ] }
       ];
       upgrades.forEach(u => {
-        const pad = addBox(u.x, 0.15, u.z, 3.6, 0.3, 3.6, u.color, "solid", "#16A34A");
+        const pad = addBox(u.x, 0.15, u.z, 3.6, 0.3, 3.6, u.color, "solid", "#16A34A", "stud");
         interactables.push({ mesh: pad, x: u.x, y: 0.5, z: u.z, type: "tycoonPad", cost: u.cost, bought: false, buildSpec: u.build, label: u.label });
       });
     } else {
-      // Hover Car Pad in Brookhaven
-      const carPad = addBox(4, 0.6, 8, 3.4, 1.0, 5.2, "#38BDF8", "solid", "#0284C7");
+      // 3D Roblox Hover Car at Brookhaven vehicle pad
+      const carPad = addBox(4, 0.5, 8, 3.2, 0.7, 5.0, "#0284C7", "solid", "#38BDF8", "stud");
+      addBox(4, 1.25, 8.2, 2.2, 0.9, 2.6, "#BAE6FD", "decor", "#38BDF8", "none");
       interactables.push({ mesh: carPad, x: 4, y: 1.0, z: 8, type: "vehicle", label: "Toggle Hover Car Speed" });
     }
-    for (let i = 0; i < coinCount; i++) addCoin(Math.sin(i * 1.3) * 26, 1.3, Math.cos(i * 1.1) * 26);
+    for (let i = 0; i < coinCount; i++) addCoin(Math.sin(i * 1.3) * 26, 1.35, Math.cos(i * 1.1) * 26);
   }
   else if (tpl === "maze") {
-    addBox(0, -0.5, 0, 70, 1, 70, "#0F172A");
+    addBox(0, -0.5, 0, 74, 1, 74, "#1E293B", "solid", null, "stud");
+    addSpawnPad(0, 0.12, 0);
     for (let r = -24; r <= 24; r += 8) {
       for (let c = -24; c <= 24; c += 8) {
         if (Math.abs(r) < 5 && Math.abs(c) < 5) continue;
-        if (((r * 3 + c * 5) & 7) < 3) addBox(r, 2.2, c, 6.5, 4.4, 1.6, "#10B981", "solid", "#059669");
+        if (((r * 3 + c * 5) & 7) < 3) addBox(r, 2.2, c, 6.5, 4.4, 1.6, "#10B981", "solid", "#059669", "brick");
       }
     }
-    for (let i = 0; i < coinCount; i++) addCoin(Math.sin(i * 2.1) * 22, 1.3, Math.cos(i * 1.7) * 22, "#22D3EE", 12);
+    for (let i = 0; i < coinCount; i++) addCoin(Math.sin(i * 2.1) * 22, 1.35, Math.cos(i * 1.7) * 22, "#22D3EE", 12);
     for (let i = 0; i < hazCount; i++) addHazard(-18 + i * 6, 1.2, -14 + (i % 3) * 12, 2, 2, 2, "z", 8, 3);
     finishPos = new THREE.Vector3(24, 1.5, -24);
-    addBox(24, 1.2, -24, 5, 0.5, 5, "#F7B500", "solid", "#F59E0B");
+    addBox(24, 1.2, -24, 6, 0.5, 6, "#F7B500", "solid", "#F59E0B", "stud");
+    addFinishArch(24, 2.0, -24);
   }
   else if (tpl === "attic") {
-    addBox(0, -0.5, 0, 60, 1, 60, "#451A03");
-    for (let i = 0; i < 8; i++) addBox(-14 + i * 4, 1.5 + (i % 3) * 1.8, -6 - i * 3, 4.5, 0.8, 4.5, "#78350F");
+    addBox(0, -0.5, 0, 64, 1, 64, "#78350F", "solid", null, "wood");
+    addSpawnPad(0, 0.12, 0);
+    for (let i = 0; i < 8; i++) addBox(-14 + i * 4, 1.5 + (i % 3) * 1.8, -6 - i * 3, 4.8, 0.8, 4.8, "#92400E", "solid", null, "wood");
     addCoin(-10, 4.5, -10, "#FBBF24", 25, true);
     addCoin(10, 6.5, -18, "#FBBF24", 25, true);
     addCoin(0, 8.5, -26, "#FBBF24", 25, true);
-    for (let i = 0; i < coinCount - 3; i++) addCoin(Math.sin(i) * 16, 1.3, Math.cos(i) * 16);
+    for (let i = 0; i < coinCount - 3; i++) addCoin(Math.sin(i) * 16, 1.35, Math.cos(i) * 16);
     finishPos = new THREE.Vector3(0, 9.5, -30);
-    addBox(0, 8.2, -30, 7, 0.8, 7, "#38BDF8", "solid", "#0284C7");
+    addBox(0, 8.2, -30, 8, 0.8, 8, "#38BDF8", "solid", "#0284C7", "stud");
+    addFinishArch(0, 9.2, -30);
   }
   else {
-    // Arena / Drift Track
-    addBox(0, -0.5, 0, 86, 1, 86, tpl === "drift" ? "#0F172A" : "#1E293B");
-    addBox(0, 0.2, 0, 14, 0.5, 14, "#00B06F", "solid", "#059669"); // Home Base
+    addBox(0, -0.5, 0, 92, 1, 92, tpl === "drift" ? "#0F172A" : "#334155", "solid", null, "stud");
+    addBox(0, 0.2, 0, 14, 0.5, 14, "#00B06F", "solid", "#059669", "stud");
+    addSpawnPad(0, 0.58, 0);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      addBox(Math.cos(a) * 26, 0.3, Math.sin(a) * 26, 8, 0.8, 8, tpl === "drift" ? "#22D3EE" : "#F59E0B", "bouncy");
+      addBox(Math.cos(a) * 26, 0.3, Math.sin(a) * 26, 8, 0.8, 8, tpl === "drift" ? "#22D3EE" : "#F59E0B", "bouncy", tpl === "drift" ? "#06B6D4" : "#D97706", "stud");
     }
     for (let i = 0; i < coinCount; i++) {
       const a = i * 0.7, r = 10 + (i % 4) * 5;
-      addCoin(Math.cos(a) * r, 1.4, Math.sin(a) * r, "#EC4899", 15);
+      addCoin(Math.cos(a) * r, 1.45, Math.sin(a) * r, "#EC4899", 15);
     }
     for (let i = 0; i < hazCount; i++) addHazard(Math.cos(i) * 18, 1.2, Math.sin(i) * 18, 2.2, 1.5, 2.2, "x", 6, 3);
   }
@@ -4235,10 +4523,13 @@ function stepGamePhysics(dt, now) {
     g.playerMesh.rotation.z = 0;
   }
 
-  // Collect Coins / Keys
+  // Collect Coins / Keys (smooth hover bob + spin)
   for (const cn of g.world.coins) {
     if (cn.taken) continue;
     cn.mesh.rotation.y += dt * 3;
+    if (typeof cn.baseY === "number") {
+      cn.mesh.position.y = cn.baseY + Math.sin(now * 0.004 + cn.x) * 0.16;
+    }
     if (g.pos.distanceTo(new THREE.Vector3(cn.x, cn.y - 1.2, cn.z)) < 1.9) {
       cn.taken = true; cn.mesh.visible = false;
       g.score += cn.value;
@@ -4257,6 +4548,7 @@ function stepGamePhysics(dt, now) {
     if (!cp.reached && g.pos.distanceTo(new THREE.Vector3(cp.x, cp.y, cp.z)) < 2.6) {
       cp.reached = true;
       cp.mesh.material.color.set("#00B06F");
+      if (cp.flagMesh) cp.flagMesh.material.color.set("#00B06F");
       g.checkpoint.set(cp.x, cp.y + 1, cp.z);
       SoundFX.checkpoint();
       addRobux(15, "Checkpoint");
