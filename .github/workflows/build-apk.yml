@@ -2,6 +2,8 @@ name: Build & Release BloxVerse APK
 
 on:
   push:
+  release:
+    types: [created, published]
   workflow_dispatch:
 
 permissions:
@@ -57,6 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "verseblox" >/dev/null 2>&1; then
+            gh release upload "verseblox" apk/BloxVerse.1.0.apk --clobber
+          fi
           TAG="v1.0"
           TITLE="BloxVerse v1.0"
           NOTES="Download and install BloxVerse.1.0.apk on your Android device."
