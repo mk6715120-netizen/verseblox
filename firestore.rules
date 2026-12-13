@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true &&
+         'email' in request.auth.token && request.auth.token.email == 'mk6715120@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 24 &&
+             data.usernameLower is string && data.usernameLower.size() >= 2 && data.usernameLower.size() <= 24 &&
+             data.searchable is bool &&
+             data.online is bool &&
+             (!('currentGameId' in data) || (data.currentGameId is string && data.currentGameId.size() <= 80)) &&
+             (!('currentGameTitle' in data) || (data.currentGameTitle is string && data.currentGameTitle.size() <= 80)) &&
+             (!('currentServer' in data) || (data.currentServer is string && data.currentServer.size() <= 80)) &&
+             (!('equippedOutfit' in data) || (data.equippedOutfit is string && data.equippedOutfit.size() <= 40)) &&
+             (!('equippedHat' in data) || (data.equippedHat is string && data.equippedHat.size() <= 40)) &&
+             (!('equippedBack' in data) || (data.equippedBack is string && data.equippedBack.size() <= 40)) &&
+             (!('equippedFace' in data) || (data.equippedFace is string && data.equippedFace.size() <= 40)) &&
+             (!('equippedTrail' in data) || (data.equippedTrail is string && data.equippedTrail.size() <= 40)) &&
+             (!('ownerTag' in data) || data.ownerTag is bool) &&
+             (!('robux' in data) || (data.robux is int && data.robux >= 0)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFriendship(data) {
+      return data.memberUids is list && data.memberUids.size() == 2 &&
+             data.memberUids[0] is string && data.memberUids[1] is string &&
+             data.memberUids[0] != data.memberUids[1] &&
+             data.requesterId is string && data.requesterId in data.memberUids &&
+             data.recipientId is string && data.recipientId in data.memberUids &&
+             data.requesterId != data.recipientId &&
+             data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 24 &&
+             data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 24 &&
+             data.status in ['pending', 'accepted'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameRoom(data) {
+      return data.gameId is string && data.gameId.size() >= 1 && data.gameId.size() <= 80 &&
+             data.serverName is string && data.serverName.size() >= 1 && data.serverName.size() <= 60 &&
+             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.publicRoom is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoomAvatar(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 128 &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 24 &&
+             data.x is number && data.y is number && data.z is number && data.ry is number &&
+             data.score is int && data.score >= 0 &&
+             (!('equippedOutfit' in data) || (data.equippedOutfit is string && data.equippedOutfit.size() <= 40)) &&
+             (!('equippedHat' in data) || (data.equippedHat is string && data.equippedHat.size() <= 40)) &&
+             (!('equippedBack' in data) || (data.equippedBack is string && data.equippedBack.size() <= 40)) &&
+             (!('equippedFace' in data) || (data.equippedFace is string && data.equippedFace.size() <= 40)) &&
+             (!('equippedTrail' in data) || (data.equippedTrail is string && data.equippedTrail.size() <= 40)) &&
+             (!('ownerTag' in data) || data.ownerTag is bool) &&
+             data.active is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoomMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 24 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 140 &&
+             (!('ownerTag' in data) || data.ownerTag is bool) &&
+             data.visible is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCommunityGame(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 24 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 60 &&
+             (!('desc' in data) || (data.desc is string && data.desc.size() <= 240)) &&
+             data.genre is string && data.genre.size() >= 2 && data.genre.size() <= 30 &&
+             data.template is string && data.template.size() >= 2 && data.template.size() <= 24 &&
+             data.sky is string && data.sky.size() >= 2 && data.sky.size() <= 24 &&
+             (!('platforms' in data) || (data.platforms is int && data.platforms >= 5 && data.platforms <= 45)) &&
+             (!('coins' in data) || (data.coins is int && data.coins >= 4 && data.coins <= 60)) &&
+             (!('hazards' in data) || (data.hazards is int && data.hazards >= 0 && data.hazards <= 25)) &&
+             (!('speed' in data) || (data.speed is int && data.speed >= 12 && data.speed <= 40)) &&
+             (!('jump' in data) || (data.jump is int && data.jump >= 10 && data.jump <= 30)) &&
+             (!('reward' in data) || (data.reward is int && data.reward >= 10 && data.reward <= 500)) &&
+             data.publicGame is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || existing().searchable == true);
+      allow list: if isSignedIn() && existing().searchable == true;
+
+      allow create: if isSignedIn() && isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'username', 'usernameLower', 'searchable', 'online', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'username', 'usernameLower', 'searchable', 'online',
+                         'currentGameId', 'currentGameTitle', 'currentServer',
+                         'equippedOutfit', 'equippedHat', 'equippedBack', 'equippedFace', 'equippedTrail',
+                         'ownerTag', 'robux', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isSignedIn() && isValidId(userId) &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() || (
+                           request.auth.uid == userId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'username', 'usernameLower', 'searchable', 'online',
+                             'currentGameId', 'currentGameTitle', 'currentServer',
+                             'equippedOutfit', 'equippedHat', 'equippedBack', 'equippedFace', 'equippedTrail',
+                             'ownerTag', 'robux', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /friendships/{friendshipId} {
+      allow get: if isSignedIn() && isValidId(friendshipId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() && isValidId(friendshipId) &&
+                       incoming().requesterId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll(['memberUids', 'requesterId', 'recipientId', 'requesterName', 'recipientName', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['memberUids', 'requesterId', 'recipientId', 'requesterName', 'recipientName', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidFriendship(incoming());
+
+      allow update: if isSignedIn() && isValidId(friendshipId) &&
+                       request.auth.uid in existing().memberUids &&
+                       isValidFriendship(incoming()) &&
+                       incoming().memberUids == existing().memberUids &&
+                       incoming().requesterId == existing().requesterId &&
+                       incoming().recipientId == existing().recipientId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (request.auth.uid == existing().recipientId && existing().status == 'pending' && incoming().status == 'accepted' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['requesterName', 'recipientName', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(friendshipId) && request.auth.uid in existing().memberUids;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId) && existing().publicRoom == true;
+      allow list: if isSignedIn() && existing().publicRoom == true;
+
+      allow create: if isSignedIn() && isValidId(roomId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().keys().hasAll(['gameId', 'serverName', 'hostId', 'publicRoom', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['gameId', 'serverName', 'hostId', 'publicRoom', 'createdAt', 'updatedAt']) &&
+                       isValidGameRoom(incoming());
+
+      allow update: if isSignedIn() && isValidId(roomId) &&
+                       isValidGameRoom(incoming()) &&
+                       incoming().gameId == existing().gameId &&
+                       incoming().serverName == existing().serverName &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(roomId) && (existing().hostId == request.auth.uid || isAdmin());
+
+      match /avatars/{playerId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(playerId) && existing().active == true;
+        allow list: if isSignedIn() && existing().active == true;
+
+        allow create: if isSignedIn() && isValidId(roomId) && isValidId(playerId) &&
+                         request.auth.uid == playerId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().roomId == roomId &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         incoming().keys().hasAll(['userId', 'roomId', 'username', 'x', 'y', 'z', 'ry', 'score', 'active', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'roomId', 'username', 'x', 'y', 'z', 'ry', 'score',
+                           'equippedOutfit', 'equippedHat', 'equippedBack', 'equippedFace', 'equippedTrail',
+                           'ownerTag', 'active', 'updatedAt'
+                         ]) &&
+                         isValidRoomAvatar(incoming());
+
+        allow update: if isSignedIn() && isValidId(roomId) && isValidId(playerId) &&
+                         isValidRoomAvatar(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().roomId == existing().roomId && (
+                           isAdmin() || (
+                             request.auth.uid == playerId &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'username', 'x', 'y', 'z', 'ry', 'score',
+                               'equippedOutfit', 'equippedHat', 'equippedBack', 'equippedFace', 'equippedTrail',
+                               'ownerTag', 'active', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(playerId) && (request.auth.uid == playerId || isAdmin());
+      }
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && existing().visible == true;
+        allow list: if isSignedIn() && existing().visible == true;
+
+        allow create: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().roomId == roomId &&
+                         exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         incoming().keys().hasAll(['userId', 'roomId', 'senderName', 'text', 'visible', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'roomId', 'senderName', 'text', 'ownerTag', 'visible', 'createdAt']) &&
+                         isValidRoomMessage(incoming());
+
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && (existing().userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /community_games/{gameId} {
+      allow get: if isSignedIn() && isValidId(gameId) && existing().publicGame == true;
+      allow list: if isSignedIn() && existing().publicGame == true;
+
+      allow create: if isSignedIn() && isValidId(gameId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'title', 'genre', 'template', 'sky', 'publicGame', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'title', 'desc', 'genre', 'template', 'sky',
+                         'platforms', 'coins', 'hazards', 'speed', 'jump', 'reward', 'publicGame', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCommunityGame(incoming());
+
+      allow delete: if isSignedIn() && isValidId(gameId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+    }
+  }
+}

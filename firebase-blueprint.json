@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public online player profile, live presence, current game room, and equipped avatar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "searchable": { "type": "boolean" },
+        "online": { "type": "boolean" },
+        "currentGameId": { "type": "string" },
+        "currentGameTitle": { "type": "string" },
+        "currentServer": { "type": "string" },
+        "equippedOutfit": { "type": "string" },
+        "equippedHat": { "type": "string" },
+        "equippedBack": { "type": "string" },
+        "equippedFace": { "type": "string" },
+        "equippedTrail": { "type": "string" },
+        "ownerTag": { "type": "boolean" },
+        "robux": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "usernameLower", "searchable", "online", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Friend request and accepted friend link between two authenticated players.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "requesterId": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "requesterId", "recipientId", "requesterName", "recipientName", "status", "createdAt", "updatedAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Online multiplayer game room instance.",
+      "type": "object",
+      "properties": {
+        "gameId": { "type": "string" },
+        "serverName": { "type": "string" },
+        "hostId": { "type": "string" },
+        "publicRoom": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["gameId", "serverName", "hostId", "publicRoom", "createdAt", "updatedAt"]
+    },
+    "RoomAvatar": {
+      "title": "RoomAvatar",
+      "description": "Live 3D position, rotation, score, and avatar state of a player inside a room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomId": { "type": "string" },
+        "username": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "ry": { "type": "number" },
+        "score": { "type": "integer" },
+        "equippedOutfit": { "type": "string" },
+        "equippedHat": { "type": "string" },
+        "equippedBack": { "type": "string" },
+        "equippedFace": { "type": "string" },
+        "equippedTrail": { "type": "string" },
+        "ownerTag": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "roomId", "username", "x", "y", "z", "ry", "score", "active", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time chat message in a multiplayer game room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "ownerTag": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "roomId", "senderName", "text", "visible", "createdAt"]
+    },
+    "CommunityGame": {
+      "title": "CommunityGame",
+      "description": "User-created 3D experience published from Create Studio.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "title": { "type": "string" },
+        "desc": { "type": "string" },
+        "genre": { "type": "string" },
+        "template": { "type": "string" },
+        "sky": { "type": "string" },
+        "platforms": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "hazards": { "type": "integer" },
+        "speed": { "type": "integer" },
+        "jump": { "type": "integer" },
+        "reward": { "type": "integer" },
+        "publicGame": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "title", "genre", "template", "sky", "publicGame", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Online player profiles searchable by friends."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Friend requests and accepted friendships."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Active online multiplayer game rooms."
+    },
+    "/rooms/{roomId}/avatars/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomAvatar" },
+      "description": "Live 3D character positions inside a room."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Live chat messages inside a room."
+    },
+    "/community_games/{gameId}": {
+      "schema": { "$ref": "#/entities/CommunityGame" },
+      "description": "Published community 3D worlds."
+    }
+  }
+}
