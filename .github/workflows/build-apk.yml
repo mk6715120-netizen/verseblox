@@ -1,4 +1,4 @@
-name: Build BloxVerse APK
+name: Build & Release BloxVerse APK
 
 on:
   push:
@@ -15,11 +15,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Prepare debug keystore and env
         run: |
@@ -38,17 +38,30 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Debug APK
+      - name: Build BloxVerse APK
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare APK output
+      - name: Package BloxVerse.1.0.apk
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/debug/app-debug.apk apk/BloxVerse.apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/BloxVerse.1.0.apk
 
       - name: Upload BloxVerse APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BloxVerse-APK
-          path: apk/BloxVerse.apk
+          name: BloxVerse.1.0.apk
+          path: apk/BloxVerse.1.0.apk
           if-no-files-found: error
+
+      - name: Publish BloxVerse.1.0.apk to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0"
+          TITLE="BloxVerse v1.0"
+          NOTES="Download and install BloxVerse.1.0.apk on your Android device."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" apk/BloxVerse.1.0.apk --clobber
+          else
+            gh release create "$TAG" apk/BloxVerse.1.0.apk --title "$TITLE" --notes "$NOTES" --latest
+          fi
